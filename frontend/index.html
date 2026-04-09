@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedLembre — Controle de Medicamentos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2436;
+    --border: #2a3050;
+    --accent: #4fffb0;
+    --accent2: #5b8fff;
+    --accent3: #ff6b8a;
+    --text: #e8eaf6;
+    --text-muted: #7b85a8;
+    --pill-green: #1a3d2e;
+    --pill-green-text: #4fffb0;
+    --pill-blue: #1a2a4a;
+    --pill-blue-text: #7ab3ff;
+    --pill-red: #3d1a24;
+    --pill-red-text: #ff8fab;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background orbs */
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.12;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before {
+    width: 600px; height: 600px;
+    background: var(--accent);
+    top: -200px; left: -200px;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  body::after {
+    width: 500px; height: 500px;
+    background: var(--accent2);
+    bottom: -150px; right: -150px;
+    animation: drift 22s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes drift {
+    from { transform: translate(0,0); }
+    to   { transform: translate(60px, 40px); }
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 24px rgba(79,255,176,0.25);
+  }
+  .logo-text h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .logo-text p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-weight: 300;
+  }
+  .version-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Clock */
+  .clock-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .clock-time {
+    font-family: 'DM Serif Display', serif;
+    font-size: 42px;
+    letter-spacing: -1px;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(79,255,176,0.3);
+  }
+  .clock-date {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 300;
+  }
+  .due-now {
+    text-align: right;
+  }
+  .due-now-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .due-now-list {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .due-pill {
+    display: inline-block;
+    background: var(--pill-green);
+    color: var(--pill-green-text);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 12px;
+    margin: 2px;
+    font-weight: 500;
+    animation: pulse-pill 2s infinite;
+  }
+  @keyframes pulse-pill {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(79,255,176,0.3); }
+    50%       { box-shadow: 0 0 0 5px rgba(79,255,176,0); }
+  }
+
+  /* Grid layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover {
+    border-color: rgba(79,255,176,0.2);
+    box-shadow: 0 0 32px rgba(79,255,176,0.05);
+  }
+  .card-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Form inputs */
+  .field { margin-bottom: 14px; }
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="time"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="text"]:focus, input[type="time"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,255,176,0.1);
+  }
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+  .times-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .times-row input[type="time"] { width: auto; flex: 1; min-width: 110px; }
+  .btn-add-time {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 20px;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn-add-time:hover { border-color: var(--accent); color: var(--accent); }
+
+  .time-tag {
+    background: var(--pill-blue);
+    color: var(--pill-blue-text);
+    border-radius: 20px;
+    padding: 4px 10px 4px 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .time-tag button {
+    background: none; border: none; cursor: pointer;
+    color: var(--pill-blue-text); opacity: 0.6;
+    font-size: 14px; line-height: 1;
+    padding: 0;
+    transition: opacity 0.15s;
+  }
+  .time-tag button:hover { opacity: 1; }
+
+  /* Buttons */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    margin-top: 6px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #2de89a);
+    color: #0f1117;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(79,255,176,0.3); }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* Med list */
+  .med-list-section {
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: var(--text);
+  }
+  .count-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .med-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    transition: all 0.25s;
+    animation: slideIn 0.3s ease both;
+  }
+  .med-item:hover { border-color: rgba(91,143,255,0.3); transform: translateX(2px); }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .med-avatar {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent2), #a78bff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .med-info { flex: 1; min-width: 0; }
+  .med-name {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .med-dosage {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .med-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .med-time-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .med-time-badge.active {
+    background: var(--pill-green);
+    border-color: transparent;
+    color: var(--pill-green-text);
+    font-weight: 600;
+  }
+  .btn-remove {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-size: 16px;
+    width: 34px; height: 34px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn-remove:hover { background: var(--pill-red); border-color: transparent; color: var(--pill-red-text); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state p { font-size: 14px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    padding: 12px 22px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    box-shadow: var(--shadow);
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), opacity 0.3s;
+    opacity: 0;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(79,255,176,0.4); color: var(--accent); }
+  .toast.error { border-color: rgba(255,107,138,0.4); color: var(--accent3); }
+
+  /* Note */
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: var(--radius-sm);
+    padding: 14px 18px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin-top: 24px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">💊</div>
+      <div class="logo-text">
+        <h1>MedLembre</h1>
+        <p>Controle de medicamentos e horários</p>
+      </div>
+    </div>
+    <div class="version-badge">v1.0.0</div>
+  </header>
+
+  <!-- Clock Bar -->
+  <div class="clock-bar">
+    <div>
+      <div class="clock-time" id="clock">00:00</div>
+      <div class="clock-date" id="date-label">—</div>
+    </div>
+    <div class="due-now">
+      <div class="due-now-label">Agora</div>
+      <div class="due-now-list" id="due-now-list">
+        <span style="color:var(--text-muted);font-size:13px">Nenhum agendado</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add form + stats -->
+  <div class="grid">
+    <!-- Add form -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Adicionar Medicamento</div>
+
+      <div class="field">
+        <label>Nome</label>
+        <input type="text" id="inp-name" placeholder="ex: Losartana"/>
+      </div>
+      <div class="field">
+        <label>Dosagem</label>
+        <input type="text" id="inp-dosage" placeholder="ex: 1 comprimido"/>
+      </div>
+      <div class="field">
+        <label>Horários</label>
+        <div class="times-row" id="times-row">
+          <input type="time" id="inp-time-0" value="08:00"/>
+          <button class="btn-add-time" onclick="addTimeField()" title="Mais horário">+</button>
+        </div>
+        <div id="time-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+      </div>
+
+      <button class="btn btn-primary" onclick="handleAdd()">
+        <span>＋</span> Cadastrar
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Resumo</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:16px;text-align:center">
+          <div style="font-family:'DM Serif Display',serif;font-size:36px;color:var(--accent)" id="stat-total">0</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px">Medicamentos</div>
+        </div>
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:16px;text-align:center">
+          <div style="font-family:'DM Serif Display',serif;font-size:36px;color:var(--accent2)" id="stat-doses">0</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px">Doses/dia</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px">Próximas doses</div>
+        <div id="next-doses" style="font-size:13px;color:var(--text-muted)">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Medication list -->
+  <div class="med-list-section">
+    <div class="section-header">
+      <div class="section-title">Medicamentos</div>
+      <div class="count-badge" id="count-badge">0 cadastrados</div>
+    </div>
+    <div id="med-list"></div>
+  </div>
+
+  <div class="note">
+    ℹ️ Os dados são salvos localmente no seu navegador (localStorage). Esta interface web demonstra as funcionalidades do projeto — a versão CLI persiste em <code>~/.medlembre_data.json</code>.
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+const ICONS = ['💊','🩺','💉','🧬','🫀','🧪','🩻','⚕️'];
+let meds = JSON.parse(localStorage.getItem('medlembre_meds') || '[]');
+let nextId = meds.length ? Math.max(...meds.map(m => m.id)) + 1 : 1;
+let addedTimes = [];
+
+// ── Clock ─────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const current = `${hh}:${mm}`;
+  document.getElementById('clock').textContent = current;
+
+  const days = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  const months = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  document.getElementById('date-label').textContent =
+    `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+  // Due now
+  const due = meds.filter(m => m.times.includes(current));
+  const el = document.getElementById('due-now-list');
+  if (due.length === 0) {
+    el.innerHTML = '<span style="color:var(--text-muted);font-size:13px">Nenhum agendado</span>';
+  } else {
+    el.innerHTML = due.map(m =>
+      `<span class="due-pill">💊 ${m.name}</span>`
+    ).join('');
+  }
+}
+
+// ── Persist ────────────────────────────────────────────────────────────────
+function persist() {
+  localStorage.setItem('medlembre_meds', JSON.stringify(meds));
+}
+
+// ── Add time field ─────────────────────────────────────────────────────────
+function addTimeField() {
+  const row = document.getElementById('times-row');
+  const val = document.getElementById('inp-time-0').value || '08:00';
+  if (!addedTimes.includes(val)) {
+    addedTimes.push(val);
+  }
+  renderTimeTags();
+  document.getElementById('inp-time-0').value = '';
+  document.getElementById('inp-time-0').focus();
+}
+
+function removeTimeTag(t) {
+  addedTimes = addedTimes.filter(x => x !== t);
+  renderTimeTags();
+}
+
+function renderTimeTags() {
+  document.getElementById('time-tags').innerHTML = addedTimes.map(t =>
+    `<div class="time-tag">⏰ ${t}
+      <button onclick="removeTimeTag('${t}')">×</button>
+    </div>`
+  ).join('');
+}
+
+// ── Add medication ─────────────────────────────────────────────────────────
+function handleAdd() {
+  const name = document.getElementById('inp-name').value.trim();
+  const dosage = document.getElementById('inp-dosage').value.trim();
+  const timeInput = document.getElementById('inp-time-0').value;
+
+  const allTimes = [...new Set([...addedTimes, timeInput].filter(Boolean))].sort();
+
+  if (!name) { showToast('Informe o nome do medicamento.', 'error'); return; }
+  if (!dosage) { showToast('Informe a dosagem.', 'error'); return; }
+  if (allTimes.length === 0) { showToast('Informe pelo menos um horário.', 'error'); return; }
+
+  const med = {
+    id: nextId++,
+    name,
+    dosage,
+    times: allTimes,
+    icon: ICONS[Math.floor(Math.random() * ICONS.length)],
+    created_at: new Date().toISOString()
+  };
+
+  meds.push(med);
+  persist();
+  renderList();
+  updateStats();
+  updateClock();
+
+  // Reset
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-dosage').value = '';
+  document.getElementById('inp-time-0').value = '08:00';
+  addedTimes = [];
+  renderTimeTags();
+
+  showToast(`✅ ${name} adicionado com sucesso!`, 'success');
+}
+
+// ── Remove medication ──────────────────────────────────────────────────────
+function handleRemove(id) {
+  const med = meds.find(m => m.id === id);
+  meds = meds.filter(m => m.id !== id);
+  persist();
+  renderList();
+  updateStats();
+  updateClock();
+  if (med) showToast(`🗑️ ${med.name} removido.`, '');
+}
+
+// ── Render list ────────────────────────────────────────────────────────────
+function renderList() {
+  const el = document.getElementById('med-list');
+  document.getElementById('count-badge').textContent =
+    `${meds.length} cadastrado${meds.length !== 1 ? 's' : ''}`;
+
+  if (meds.length === 0) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="icon">🫙</div>
+      <p>Nenhum medicamento cadastrado.<br>Adicione o primeiro usando o formulário acima.</p>
+    </div>`;
+    return;
+  }
+
+  const now = new Date();
+  const current = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  el.innerHTML = meds.map(m => {
+    const timeBadges = m.times.map(t =>
+      `<span class="med-time-badge ${t === current ? 'active' : ''}">${t}</span>`
+    ).join('');
+    return `
+      <div class="med-item">
+        <div class="med-avatar">${m.icon || '💊'}</div>
+        <div class="med-info">
+          <div class="med-name">${escapeHtml(m.name)}</div>
+          <div class="med-dosage">${escapeHtml(m.dosage)}</div>
+        </div>
+        <div class="med-times">${timeBadges}</div>
+        <button class="btn-remove" onclick="handleRemove(${m.id})" title="Remover">✕</button>
+      </div>`;
+  }).join('');
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('stat-total').textContent = meds.length;
+  const doses = meds.reduce((acc, m) => acc + m.times.length, 0);
+  document.getElementById('stat-doses').textContent = doses;
+
+  // Next doses
+  const now = new Date();
+  const current = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const allTimes = meds.flatMap(m => m.times.map(t => ({ name: m.name, time: t })));
+  const upcoming = allTimes
+    .filter(x => x.time > current)
+    .sort((a,b) => a.time.localeCompare(b.time))
+    .slice(0, 3);
+
+  const el = document.getElementById('next-doses');
+  if (upcoming.length === 0) {
+    el.innerHTML = '<span style="color:var(--text-muted)">Nenhuma dose programada para hoje.</span>';
+  } else {
+    el.innerHTML = upcoming.map(x =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+        <span>${escapeHtml(x.name)}</span>
+        <span style="font-variant-numeric:tabular-nums;color:var(--accent2);font-weight:600">${x.time}</span>
+      </div>`
+    ).join('');
+  }
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+updateClock();
+setInterval(updateClock, 30000);
+renderList();
+updateStats();
+</script>
+</body>
+</html>
