@@ -6,7 +6,6 @@ build/
 .venv/
 .env
 *.json
-!pyproject.toml
 .coverage
 htmlcov/
 .ruff_cache/
