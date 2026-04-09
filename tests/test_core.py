@@ -9,10 +9,10 @@ from medlembre.core import (
     validate_time,
 )
 
-
 # ---------------------------------------------------------------------------
 # validate_time
 # ---------------------------------------------------------------------------
+
 
 class TestValidateTime:
     def test_valid_time(self):
@@ -40,6 +40,7 @@ class TestValidateTime:
 # ---------------------------------------------------------------------------
 # add_medication
 # ---------------------------------------------------------------------------
+
 
 class TestAddMedication:
     def test_happy_path(self):
@@ -88,6 +89,7 @@ class TestAddMedication:
 # remove_medication
 # ---------------------------------------------------------------------------
 
+
 class TestRemoveMedication:
     def _seed(self) -> list[dict]:
         meds = []
@@ -116,6 +118,7 @@ class TestRemoveMedication:
 # ---------------------------------------------------------------------------
 # get_due_now
 # ---------------------------------------------------------------------------
+
 
 class TestGetDueNow:
     def _seed(self) -> list[dict]:
